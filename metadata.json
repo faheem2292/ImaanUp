@@ -1,0 +1,7 @@
+{
+  "name": "ImaanUp Ultimate",
+  "description": "An all-in-one Islamic lifestyle app featuring prayer times, 3D qibla, digital tasbih, Quran library, and AI-powered reflections.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}
