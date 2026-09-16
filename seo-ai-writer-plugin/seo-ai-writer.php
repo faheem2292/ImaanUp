@@ -25,6 +25,156 @@ function seo_ai_writer_add_admin_menu() {
         'dashicons-edit',
         20
     );
+    add_submenu_page(
+        'seo_ai_writer',
+        'Generate Article',
+        'Generate Article',
+        'manage_options',
+        'seo_ai_writer',
+        'seo_ai_writer_options_page'
+    );
+    add_submenu_page(
+        'seo_ai_writer',
+        'Settings',
+        'Settings',
+        'manage_options',
+        'seo_ai_writer_settings',
+        'seo_ai_writer_settings_page'
+    );
+}
+
+add_action('admin_init', 'seo_ai_writer_register_settings');
+
+function seo_ai_writer_register_settings() {
+    register_setting('seo_ai_writer_settings_group', 'seo_ai_writer_deepseek_api_key');
+    register_setting('seo_ai_writer_settings_group', 'seo_ai_writer_deepseek_endpoint');
+    register_setting('seo_ai_writer_settings_group', 'seo_ai_writer_deepseek_reasoning');
+
+    register_setting('seo_ai_writer_settings_group', 'seo_ai_writer_together_api_key');
+    register_setting('seo_ai_writer_settings_group', 'seo_ai_writer_together_model');
+    register_setting('seo_ai_writer_settings_group', 'seo_ai_writer_together_auto_image');
+
+    register_setting('seo_ai_writer_settings_group', 'seo_ai_writer_author_name');
+    register_setting('seo_ai_writer_settings_group', 'seo_ai_writer_author_role');
+    register_setting('seo_ai_writer_settings_group', 'seo_ai_writer_author_url');
+    register_setting('seo_ai_writer_settings_group', 'seo_ai_writer_author_linkedin');
+    register_setting('seo_ai_writer_settings_group', 'seo_ai_writer_author_twitter');
+
+    register_setting('seo_ai_writer_settings_group', 'seo_ai_writer_default_og_image');
+}
+
+function seo_ai_writer_settings_page() {
+    ?>
+    <div class="wrap">
+        <h1>SupraSEO Writer Settings</h1>
+
+        <form method="post" action="options.php">
+            <?php settings_fields('seo_ai_writer_settings_group'); ?>
+            <?php do_settings_sections('seo_ai_writer_settings_group'); ?>
+
+            <h2>1. API Configuration</h2>
+            <table class="form-table">
+                <tr valign="top">
+                    <th scope="row">DEEPSEEK API KEY *</th>
+                    <td>
+                        <input type="password" name="seo_ai_writer_deepseek_api_key" value="<?php echo esc_attr(get_option('seo_ai_writer_deepseek_api_key')); ?>" class="regular-text" />
+                        <p class="description">Get your key from platform.deepseek.com</p>
+                    </td>
+                </tr>
+                <tr valign="top">
+                    <th scope="row">API ENDPOINT URL</th>
+                    <td>
+                        <input type="text" name="seo_ai_writer_deepseek_endpoint" value="<?php echo esc_attr(get_option('seo_ai_writer_deepseek_endpoint', 'https://api.deepseek.com/v1/chat/completions')); ?>" class="regular-text" />
+                        <p class="description">Change only if using a custom proxy. Default: DeepSeek direct.</p>
+                    </td>
+                </tr>
+                <tr valign="top">
+                    <th scope="row">ENABLE REASONING MODEL</th>
+                    <td>
+                        <input type="checkbox" name="seo_ai_writer_deepseek_reasoning" value="1" <?php checked(1, get_option('seo_ai_writer_deepseek_reasoning'), true); ?> />
+                        <p class="description">Uses DeepSeek's thinking mode (slower, more output tokens, higher cost) for better expertise/depth performance.</p>
+                    </td>
+                </tr>
+            </table>
+
+            <h2>2. AI Image Generation</h2>
+            <p>Every article gets 2 AI-generated images (Featured + In-article) automatically created via Together AI.</p>
+            <table class="form-table">
+                <tr valign="top">
+                    <th scope="row">TOGETHER AI API KEY</th>
+                    <td>
+                        <input type="password" name="seo_ai_writer_together_api_key" value="<?php echo esc_attr(get_option('seo_ai_writer_together_api_key')); ?>" class="regular-text" placeholder="tok_XXXXXXXXXXXXXXXX" />
+                        <p class="description">Get your key from the Key column at api.together.ai.</p>
+                    </td>
+                </tr>
+                <tr valign="top">
+                    <th scope="row">IMAGE MODEL</th>
+                    <td>
+                        <select name="seo_ai_writer_together_model">
+                            <option value="stabilityai/stable-diffusion-xl-base-1.0" <?php selected(get_option('seo_ai_writer_together_model'), 'stabilityai/stable-diffusion-xl-base-1.0'); ?>>SDXL 1.0</option>
+                            <option value="black-forest-labs/FLUX.1-schnell-Free" <?php selected(get_option('seo_ai_writer_together_model'), 'black-forest-labs/FLUX.1-schnell-Free'); ?>>FLUX.1 Schnell</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr valign="top">
+                    <th scope="row">AUTO GENERATE IMAGES</th>
+                    <td>
+                        <input type="checkbox" name="seo_ai_writer_together_auto_image" value="1" <?php checked(1, get_option('seo_ai_writer_together_auto_image', 1), true); ?> />
+                        <p class="description">Automatically generate featured + in-article images for every new article.</p>
+                    </td>
+                </tr>
+            </table>
+
+            <h2>3. Author Profile (E-E-A-T CRITICAL)</h2>
+            <p>Google's quality raters evaluate Person schema to verify real human expertise.</p>
+            <table class="form-table">
+                <tr valign="top">
+                    <th scope="row">FULL NAME</th>
+                    <td>
+                        <input type="text" name="seo_ai_writer_author_name" value="<?php echo esc_attr(get_option('seo_ai_writer_author_name')); ?>" class="regular-text" placeholder="e.g. Sarah Mitchell" />
+                    </td>
+                </tr>
+                <tr valign="top">
+                    <th scope="row">JOB TITLE / ROLE</th>
+                    <td>
+                        <input type="text" name="seo_ai_writer_author_role" value="<?php echo esc_attr(get_option('seo_ai_writer_author_role')); ?>" class="regular-text" placeholder="e.g. Senior SEO Strategist" />
+                    </td>
+                </tr>
+                <tr valign="top">
+                    <th scope="row">AUTHOR PROFILE URL</th>
+                    <td>
+                        <input type="url" name="seo_ai_writer_author_url" value="<?php echo esc_attr(get_option('seo_ai_writer_author_url')); ?>" class="regular-text" placeholder="https://yoursite.com/author/sarah/" />
+                    </td>
+                </tr>
+                <tr valign="top">
+                    <th scope="row">LINKEDIN PROFILE</th>
+                    <td>
+                        <input type="url" name="seo_ai_writer_author_linkedin" value="<?php echo esc_attr(get_option('seo_ai_writer_author_linkedin')); ?>" class="regular-text" />
+                    </td>
+                </tr>
+                <tr valign="top">
+                    <th scope="row">TWITTER / X PROFILE</th>
+                    <td>
+                        <input type="url" name="seo_ai_writer_author_twitter" value="<?php echo esc_attr(get_option('seo_ai_writer_author_twitter')); ?>" class="regular-text" />
+                    </td>
+                </tr>
+            </table>
+
+            <h2>4. Default OG Image</h2>
+            <table class="form-table">
+                <tr valign="top">
+                    <th scope="row">OPEN GRAPH IMAGE URL</th>
+                    <td>
+                        <input type="url" name="seo_ai_writer_default_og_image" value="<?php echo esc_attr(get_option('seo_ai_writer_default_og_image')); ?>" class="regular-text" />
+                        <p class="description">1200x630px recommended. Used as fallback when no featured image is set.</p>
+                    </td>
+                </tr>
+            </table>
+
+            <?php submit_button('💾 Save Settings', 'primary', 'submit', true, array('style' => 'background-color: #ff6600; border-color: #ff6600; color: white;')); ?>
+        </form>
+    </div>
+    <?php
 }
 
 // Display the admin page
@@ -81,20 +231,9 @@ function seo_ai_writer_options_page() {
                         </select>
                     </td>
                 </tr>
-                <tr>
-                    <th scope="row"><label for="claude_api_key">Anthropic (Claude) API Key</label></th>
-                    <td>
-                        <input name="claude_api_key" type="password" id="claude_api_key" value="" class="regular-text" required />
-                    </td>
-                </tr>
-                <tr>
-                    <th scope="row"><label for="together_api_key">Together.ai API Key</label></th>
-                    <td>
-                        <input name="together_api_key" type="password" id="together_api_key" value="" class="regular-text" />
-                        <p class="description">Optional, for image generation.</p>
-                    </td>
-                </tr>
             </table>
+
+            <p class="description">API Keys and other preferences are managed in the <a href="?page=seo_ai_writer_settings">Settings tab</a>.</p>
 
             <p class="submit">
                 <input type="submit" name="seo_ai_generate" id="submit" class="button button-primary" value="Generate Article">
@@ -110,10 +249,13 @@ function seo_ai_writer_process_generation( $post_data ) {
     $secondary_keywords = sanitize_text_field($post_data['secondary_keywords']);
     $target_audience = sanitize_text_field($post_data['target_audience']);
     $content_type = sanitize_text_field($post_data['content_type']);
-    $claude_api_key = sanitize_text_field($post_data['claude_api_key']);
 
-    if (empty($claude_api_key) || empty($focus_keyword)) {
-        echo '<div class="notice notice-error is-dismissible"><p>API Key and Focus Keyword are required.</p></div>';
+    $deepseek_api_key = get_option('seo_ai_writer_deepseek_api_key');
+    $deepseek_endpoint = get_option('seo_ai_writer_deepseek_endpoint', 'https://api.deepseek.com/v1/chat/completions');
+    $deepseek_reasoning = get_option('seo_ai_writer_deepseek_reasoning');
+
+    if (empty($deepseek_api_key) || empty($focus_keyword)) {
+        echo '<div class="notice notice-error is-dismissible"><p>DeepSeek API Key (in Settings) and Focus Keyword are required.</p></div>';
         return;
     }
 
@@ -128,22 +270,30 @@ function seo_ai_writer_process_generation( $post_data ) {
     $prompt .= "Also generate an SEO meta description (max 160 characters) and a suggested SEO title.\n";
     $prompt .= "Return the response EXACTLY in this JSON format: {\"title\": \"Suggested Title\", \"meta_description\": \"...\", \"content\": \"<article html...>\"}";
 
-    $response = wp_remote_post('https://api.anthropic.com/v1/messages', array(
-        'headers' => array(
-            'x-api-key' => $claude_api_key,
-            'anthropic-version' => '2023-06-01',
-            'content-type' => 'application/json'
-        ),
-        'body' => wp_json_encode(array(
-            'model' => 'claude-3-haiku-20240307',
-            'max_tokens' => 4000,
-            'messages' => array(
-                array(
-                    'role' => 'user',
-                    'content' => $prompt
-                )
+    // Choose model based on reasoning setting
+    $model = $deepseek_reasoning ? 'deepseek-reasoner' : 'deepseek-chat';
+
+    $payload = array(
+        'model' => $model,
+        'messages' => array(
+            array(
+                'role' => 'user',
+                'content' => $prompt
             )
-        )),
+        )
+    );
+
+    // deepseek-reasoner does not support json_object format
+    if (!$deepseek_reasoning) {
+        $payload['response_format'] = array( 'type' => 'json_object' );
+    }
+
+    $response = wp_remote_post($deepseek_endpoint, array(
+        'headers' => array(
+            'Authorization' => 'Bearer ' . $deepseek_api_key,
+            'Content-Type' => 'application/json'
+        ),
+        'body' => wp_json_encode($payload),
         'timeout' => 120
     ));
 
@@ -160,7 +310,7 @@ function seo_ai_writer_process_generation( $post_data ) {
          return;
     }
 
-    $generated_text = $data['content'][0]['text'] ?? '';
+    $generated_text = $data['choices'][0]['message']['content'] ?? '';
 
     // Find JSON block in response just in case there's extra text
     preg_match('/\{[\s\S]*\}/', $generated_text, $matches);
@@ -175,17 +325,20 @@ function seo_ai_writer_process_generation( $post_data ) {
     $final_title = !empty($article_title) ? $article_title : sanitize_text_field($article_data['title']);
     $final_content = wp_kses_post($article_data['content']);
     $meta_desc = sanitize_text_field($article_data['meta_description']);
-    $together_api_key = sanitize_text_field($post_data['together_api_key']);
+
+    $together_api_key = get_option('seo_ai_writer_together_api_key');
+    $together_auto_image = get_option('seo_ai_writer_together_auto_image');
+    $together_model = get_option('seo_ai_writer_together_model', 'stabilityai/stable-diffusion-xl-base-1.0');
 
     $image_id = null;
-    if (!empty($together_api_key)) {
-        $image_id = seo_ai_writer_generate_image($focus_keyword, $together_api_key);
+    if (!empty($together_api_key) && $together_auto_image) {
+        $image_id = seo_ai_writer_generate_image($focus_keyword, $together_api_key, $together_model);
     }
 
     seo_ai_writer_create_post($final_title, $final_content, $meta_desc, $image_id, $post_data);
 }
 
-function seo_ai_writer_generate_image($keyword, $api_key) {
+function seo_ai_writer_generate_image($keyword, $api_key, $model) {
     $prompt = "A high quality, professional blog post cover image about $keyword, realistic, photorealistic, 4k";
 
     $response = wp_remote_post('https://api.together.xyz/v1/images/generations', array(
@@ -194,10 +347,11 @@ function seo_ai_writer_generate_image($keyword, $api_key) {
             'Content-Type' => 'application/json'
         ),
         'body' => wp_json_encode(array(
-            'model' => 'stabilityai/stable-diffusion-xl-base-1.0',
+            'model' => $model,
             'prompt' => $prompt,
             'n' => 1,
-            'steps' => 20
+            'steps' => 20,
+            'response_format' => 'url'
         )),
         'timeout' => 60
     ));
@@ -230,6 +384,31 @@ function seo_ai_writer_generate_image($keyword, $api_key) {
 
 function seo_ai_writer_create_post($title, $content, $meta_desc, $image_id, $post_data) {
     $focus_keyword = sanitize_text_field($post_data['focus_keyword']);
+
+    // Build E-E-A-T Person Schema
+    $author_name = get_option('seo_ai_writer_author_name');
+    $author_role = get_option('seo_ai_writer_author_role');
+    $author_url = get_option('seo_ai_writer_author_url');
+    $author_linkedin = get_option('seo_ai_writer_author_linkedin');
+    $author_twitter = get_option('seo_ai_writer_author_twitter');
+
+    $same_as = array();
+    if (!empty($author_linkedin)) $same_as[] = esc_url($author_linkedin);
+    if (!empty($author_twitter)) $same_as[] = esc_url($author_twitter);
+
+    if (!empty($author_name)) {
+        $schema = array(
+            '@context' => 'https://schema.org',
+            '@type' => 'Person',
+            'name' => esc_html($author_name)
+        );
+        if (!empty($author_role)) $schema['jobTitle'] = esc_html($author_role);
+        if (!empty($author_url)) $schema['url'] = esc_url($author_url);
+        if (!empty($same_as)) $schema['sameAs'] = $same_as;
+
+        $schema_json = wp_json_encode($schema, JSON_UNESCAPED_SLASHES);
+        $content .= "\n\n<!-- SEO AI Writer Schema -->\n<script type=\"application/ld+json\">\n" . $schema_json . "\n</script>";
+    }
 
     // Create post array
     $post_args = array(
